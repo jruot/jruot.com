@@ -1,0 +1,55 @@
+<article class="page contact-page">
+  <div class="contact-intro">
+    <p class="eyebrow">{{ .Title }}</p>
+    <h1>Get in touch<span aria-hidden="true">.</span></h1>
+    {{ .Content }}
+    <div class="hero-actions">{{ partial "social.html" . }}</div>
+    <div class="afterglow" aria-hidden="true"></div>
+  </div>
+
+  {{- $contact := site.Params.contact }}
+  <form
+    class="contact-form js-contact-form"
+    method="post"
+    action="{{ with $contact.endpoint }}{{ . }}{{ else }}#{{ end }}"
+    data-contact-endpoint="{{ with $contact.endpoint }}{{ . }}{{ else }}{{ end }}"
+    data-contact-local-endpoint="{{ with $contact.localEndpoint }}{{ . }}{{ else }}{{ end }}"
+  >
+    <label>
+      Name
+      <input type="text" name="name" placeholder="Your name" autocomplete="name" required>
+    </label>
+    <label>
+      Email
+      <input type="email" name="email" placeholder="Your email address" autocomplete="email" required>
+    </label>
+    <label>
+      Message
+      <textarea name="message" rows="5" placeholder="What would you like to discuss?" required></textarea>
+    </label>
+    <label class="contact-hp" aria-hidden="true">
+      Company
+      <input type="text" name="company" tabindex="-1" autocomplete="off">
+    </label>
+    {{- with $contact.turnstileSiteKey }}
+      <div class="contact-verification" data-sitekey="{{ . }}" data-action="contact" data-size="compact"
+           data-script="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></div>
+      <div class="verification-error" hidden>
+        <p role="alert">Verification is unavailable. Check your connection or allow Cloudflare Turnstile, then retry. Your message is still here.</p>
+        <button type="button">Retry verification</button>
+      </div>
+    {{- end }}
+    <p class="form-status" role="status" aria-live="polite"></p>
+    <div class="form-action">
+      <button class="button primary" type="submit">Send message</button>
+      {{- with $contact.turnstileSiteKey }}
+        <p class="form-note">
+          <svg aria-hidden="true" width="17" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none">
+            <path d="M12 2 3.5 5v6q0 7 8.5 11 8.5-4 8.5-11V5Z M8 12l3 3 5-6"/>
+          </svg>
+          Protected by Cloudflare Turnstile
+        </p>
+      {{- end }}
+    </div>
+  </form>
+</article>

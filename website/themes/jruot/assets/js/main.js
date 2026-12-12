@@ -13,9 +13,17 @@ function initContactForm() {
 	const statusContainer = contactForm.closest('.page') || document;
 	const submitButton = contactForm.querySelector('button[type="submit"]');
 	const statusElement = statusContainer.querySelector('.form-status');
+	const verificationError = contactForm.querySelector('.verification-error');
+	const widget = contactForm.querySelector('.contact-verification');
+	if (widget) {
+		initVerification(widget, verificationError);
+	}
 
 	contactForm.addEventListener('submit', async (event) => {
 		event.preventDefault();
+		if (submitButton.disabled) {
+			return;
+		}
 
 		const endpoint = resolveEndpoint(contactForm);
 		if (!endpoint) {
@@ -34,7 +42,11 @@ function initContactForm() {
 		};
 
 		if (!payload.turnstileToken) {
-			setStatus('error', 'Please complete the verification challenge before sending.');
+			if (verificationError && !verificationError.hidden) {
+				verificationError.querySelector('button').focus();
+			} else {
+				setStatus('error', 'Please complete the verification challenge before sending.');
+			}
 			return;
 		}
 
@@ -89,6 +101,70 @@ function initContactForm() {
 		if (window.turnstile && typeof window.turnstile.reset === 'function') {
 			window.turnstile.reset();
 		}
+	}
+}
+
+function initVerification(widget, errorPanel) {
+	let widgetId;
+	let script;
+	const retry = errorPanel.querySelector('button');
+	retry.addEventListener('click', load);
+	load();
+
+	function showError() {
+		errorPanel.hidden = false;
+		return true;
+	}
+
+	function render() {
+		try {
+			if (widgetId !== undefined) {
+				window.turnstile.reset(widgetId);
+				return;
+			}
+			widgetId = window.turnstile.render(widget, {
+				sitekey: widget.dataset.sitekey,
+				action: widget.dataset.action,
+				size: widget.dataset.size,
+				theme: 'dark',
+				retry: 'never',
+				'error-callback': showError,
+				callback: () => { errorPanel.hidden = true; },
+			});
+		} catch {
+			showError();
+		}
+	}
+
+	function load() {
+		errorPanel.hidden = true;
+		if (window.turnstile) {
+			render();
+			return;
+		}
+
+		if (script) {
+			script.onload = null;
+			script.onerror = null;
+			script.remove();
+		}
+		script = document.createElement('script');
+		script.src = widget.dataset.script;
+		const timeout = window.setTimeout(showError, 15000);
+		script.onload = () => {
+			window.clearTimeout(timeout);
+			if (window.turnstile) {
+				errorPanel.hidden = true;
+				render();
+			} else {
+				showError();
+			}
+		};
+		script.onerror = () => {
+			window.clearTimeout(timeout);
+			showError();
+		};
+		document.head.append(script);
 	}
 }
 

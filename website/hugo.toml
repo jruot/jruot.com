@@ -10,13 +10,10 @@ buildFuture = true
   description = 'Joonas Ruotsalainen - A full-stack developer and DevOps engineer'
   author = 'Joonas Ruotsalainen'
   jobTitle = 'Full-stack developer & DevOps engineer'
-  email = 'j@jruot.com'
   profileImage = '/profile.png'
   profileImageWebp = '/profile.webp'
   ogImageAlt = 'Portrait of Joonas Ruotsalainen'
-  ogImageWidth = 420
-  ogImageHeight = 420
-  themeColor = '#0d1117'
+  themeColor = '#080b11'
   twitterCard = 'summary_large_image'
   robots = 'index,follow'
 
@@ -35,11 +32,18 @@ buildFuture = true
 
 [menus]
   [[menus.main]]
-    name = 'Home'
-    pageRef = '/'
-    weight = 10
+    identifier = 'writing'
+    name = 'Writing'
+    url = '/#writing'
+    weight = 20
 
   [[menus.main]]
+    name = 'Expertise'
+    url = '/#expertise'
+    weight = 25
+
+  [[menus.main]]
+    identifier = 'contact'
     name = 'Contact'
     pageRef = '/contact'
     weight = 30

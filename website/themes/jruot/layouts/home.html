@@ -1,5 +1,5 @@
 {{ define "main" }}
-  <section class="hero">
+  <section class="hero" aria-labelledby="intro">
     <div class="hero-media">
       <picture>
         {{- with site.Params.profileImageWebp }}
@@ -8,51 +8,57 @@
         <img
           src="{{ site.Params.profileImage }}"
           alt="{{ site.Params.ogImageAlt }}"
-          width="420"
-          height="420"
-          loading="eager"
+          width="500"
+          height="500"
           fetchpriority="high"
           decoding="async"
         >
       </picture>
+      <div class="afterglow" aria-hidden="true"></div>
     </div>
     <div class="hero-content">
-      <h1 class="hero-title">{{ site.Title }}</h1>
-      {{- with site.Params.jobTitle }}
-        <p class="eyebrow">{{ . }}</p>
-      {{- end }}
-      <div class="hero-text">
-        {{ .Content }}
-      </div>
+      <p class="eyebrow">{{ site.Params.jobTitle }}</p>
+      <h1 class="hero-title" id="intro">{{ site.Title }}<span aria-hidden="true">.</span></h1>
+      <div class="hero-text">{{ .Content }}</div>
       <div class="hero-actions">
-        <a class="button primary" href="/contact/">Contact</a>
-        {{- with site.Params.social.github }}
-          <a class="text-link" href="{{ . }}" target="_blank" rel="noopener noreferrer">GitHub</a>
-        {{- end }}
-        {{- with site.Params.social.linkedin }}
-          <a class="text-link" href="{{ . }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        {{- end }}
+        <a class="button primary" href="{{ relURL "contact/" }}">Get in touch <span aria-hidden="true">↗</span></a>
+        {{ partial "social.html" . }}
       </div>
     </div>
   </section>
 
-  <section class="latest">
-    <div class="section-header">
-      <h2>Latest writing</h2>
-    </div>
+  <section class="home-section" id="writing" aria-labelledby="writing-title">
+    <h2 id="writing-title">Latest writing</h2>
     {{- $posts := where site.RegularPages "Section" "blog" }}
-    {{- if gt (len $posts) 0 }}
+    {{- if $posts }}
       <ul class="latest-list">
         {{- range $posts }}
           <li>
-            <span class="post-meta">{{ .Date | time.Format ":date_long" }}</span>
-            <span class="latest-separator">·</span>
-            <a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+            <a href="{{ .RelPermalink }}">
+              <time class="post-meta" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format "Jan 02, 2006" }}</time>
+              <span>{{ .LinkTitle }}</span>
+              <span class="post-arrow" aria-hidden="true">↗</span>
+            </a>
           </li>
         {{- end }}
       </ul>
     {{- else }}
-      <p class="empty-state">New posts are on the way.</p>
+      <p>New posts are on the way.</p>
     {{- end }}
+  </section>
+
+  <section class="home-section expertise" id="expertise" aria-labelledby="expertise-title">
+    <div>
+      <h2 id="expertise-title">Expertise</h2>
+      <p>{{ .Params.focus }}</p>
+    </div>
+    <dl>
+      {{- range .Params.skills }}
+        <div>
+          <dt>{{ .area }}</dt>
+          <dd>{{ .details }}</dd>
+        </div>
+      {{- end }}
+    </dl>
   </section>
 {{ end }}

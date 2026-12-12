@@ -1,30 +1,32 @@
 {{ define "main" }}
-  <article class="page">
-    <header class="page-hero">
-      <h1>{{ .Title }}</h1>
-      {{- if eq .Section "blog" }}
-        {{- $dateMachine := .Date | time.Format "2006-01-02T15:04:05-07:00" }}
-        {{- $dateHuman := .Date | time.Format ":date_long" }}
-        <time datetime="{{ $dateMachine }}" class="post-meta">{{ $dateHuman }}</time>
-      {{- end }}
-    </header>
-
-    <div class="page-content">
-      {{ .Content }}
-    </div>
-
-    {{- if eq .Section "blog" }}
-      <section class="author-card">
-        <p class="author-card-eyebrow">About the author</p>
-        <h2 class="author-card-title">{{ site.Title }}</h2>
-        {{- with site.Params.jobTitle }}
-          <p class="author-card-role">{{ . }}</p>
-        {{- end }}
-        <p class="author-card-copy">If you want to collaborate or discuss a project, I would love to hear from you.</p>
-        <div class="author-card-actions">
-          <a class="button primary" href="/contact/">Contact me</a>
+  {{- if .Params.form }}
+    {{ partial "contact.html" . }}
+  {{- else if eq .Section "blog" }}
+    {{- $toc := gt (len .Fragments.Identifiers) 1 }}
+    <article class="page">
+      <header class="page-hero">
+        <a class="eyebrow" href="{{ site.Home.RelPermalink }}#writing"><span aria-hidden="true">←</span> All writing</a>
+        <h1>{{ .Title }}<span aria-hidden="true">.</span></h1>
+        <div class="byline">
+          <strong>{{ site.Title }}</strong>
+          <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_long" }}</time>
+          <span>{{ .ReadingTime }} min read</span>
         </div>
-      </section>
+      </header>
+
+      <div class="reading{{ if $toc }} with-contents{{ end }}">
+        <div class="page-content">{{ .Content }}</div>
+        {{- if $toc }}
+          <aside class="contents" aria-labelledby="contents-title">
+            <h2 class="eyebrow" id="contents-title">In this article</h2>
+            {{ .TableOfContents }}
+          </aside>
+        {{- end }}
+      </div>
+      <div class="author-card">
+        <strong>{{ site.Title }}</strong>
+        <a class="button primary" href="{{ relURL "contact/" }}">Get in touch <span aria-hidden="true">↗</span></a>
+      </div>
 
       {{- $newer := .NextInSection }}
       {{- $older := .PrevInSection }}
@@ -44,43 +46,11 @@
           {{- end }}
         </nav>
       {{- end }}
-    {{- end }}
-
-    {{- if .Params.form }}
-      {{- $contact := site.Params.contact }}
-      <p class="form-status" role="status" aria-live="polite"></p>
-      <form
-        class="contact-form js-contact-form"
-        method="post"
-        action="{{ with $contact.endpoint }}{{ . }}{{ else }}#{{ end }}"
-        data-contact-endpoint="{{ with $contact.endpoint }}{{ . }}{{ else }}{{ end }}"
-        data-contact-local-endpoint="{{ with $contact.localEndpoint }}{{ . }}{{ else }}{{ end }}"
-      >
-        <div class="form-grid">
-          <label>
-            Name
-            <input type="text" name="name" autocomplete="name" required>
-          </label>
-          <label>
-            Email
-            <input type="email" name="email" autocomplete="email" required>
-          </label>
-        </div>
-        <label>
-          Message
-          <textarea name="message" rows="6" required></textarea>
-        </label>
-        <label class="contact-hp" aria-hidden="true">
-          Company
-          <input type="text" name="company" tabindex="-1" autocomplete="off">
-        </label>
-        {{- with $contact.turnstileSiteKey }}
-          <div class="cf-turnstile" data-sitekey="{{ . }}" data-action="contact"></div>
-        {{- end }}
-        <button class="button primary" type="submit">Send message</button>
-        <p class="form-note">Your message is protected by Cloudflare Turnstile.</p>
-      </form>
-    {{- end }}
-
-  </article>
+    </article>
+  {{- else }}
+    <article class="page">
+      <header class="page-hero"><h1>{{ .Title }}</h1></header>
+      <div class="page-content">{{ .Content }}</div>
+    </article>
+  {{- end }}
 {{ end }}

@@ -6,4 +6,4 @@ form = true
 description = "Get in touch with Joonas Ruotsalainen for collaboration, consulting, or software engineering opportunities."
 +++
 
-If you want to collaborate or have a project in mind, send a message and I will respond soon.
+Have a project in mind or want to collaborate? Tell me a little about it.

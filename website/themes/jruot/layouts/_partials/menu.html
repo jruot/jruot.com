@@ -23,7 +23,12 @@ Renders a menu for the given menu ID.
   {{- range .menuEntries }}
     {{- $linkClass := "nav-link" }}
     {{- $attrs := dict "href" .URL }}
-    {{- if $page.IsMenuCurrent .Menu . }}
+    {{- if eq .Identifier "contact" }}
+      {{- $linkClass = "nav-link nav-contact" }}
+    {{- end }}
+    {{- if and (eq .Identifier "writing") (eq $page.Section "blog") }}
+      {{- $linkClass = printf "%s is-active" $linkClass }}
+    {{- else if $page.IsMenuCurrent .Menu . }}
       {{- $linkClass = printf "%s is-active" $linkClass }}
       {{- $attrs = merge $attrs (dict "aria-current" "page") }}
     {{- else if $page.HasMenuCurrent .Menu .}}
@@ -44,7 +49,7 @@ Renders a menu for the given menu ID.
             {{- printf " %s=%q" $k $v | safeHTMLAttr }}
           {{- end }}
         {{- end -}}
-      >{{ $name }}</a>
+      >{{ $name }}{{ if eq .Identifier "contact" }} <span aria-hidden="true">↗</span>{{ end }}</a>
       {{- with .Children }}
         <ul>
           {{- partial "inline/menu/walk.html" (dict "page" $page "menuEntries" .) }}

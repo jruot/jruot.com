@@ -1,0 +1,21 @@
+name: Site build
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Install Hugo Extended 0.158.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gohugoio/hugo/releases/download/v0.158.0/hugo_extended_0.158.0_linux-amd64.tar.gz -o hugo.tar.gz
+          echo 'c2a724ac3c8e949fca56dd438b868b2128837754420c20a6e7ae345616c4e625  hugo.tar.gz' | sha256sum --check
+          tar -xzf hugo.tar.gz hugo
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Build site
+        run: hugo --source website --minify --panicOnWarning
