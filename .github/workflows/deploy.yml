@@ -20,7 +20,9 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && !github.event.release.prerelease)
     runs-on: ubuntu-24.04
     environment:
       name: production
@@ -32,7 +34,7 @@ jobs:
         run: |
           [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$TAG' is not vX.Y.Z"; exit 1; }
 
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ env.TAG }}
           fetch-depth: 0
@@ -40,7 +42,11 @@ jobs:
 
       - name: Require the release commit to be on main
         run: |
-          git merge-base --is-ancestor HEAD origin/main ||
+          if [[ $GITHUB_EVENT_NAME == release && $(git rev-parse HEAD) != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag no longer matches the release commit"
+            exit 1
+          fi
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main ||
             { echo "::error::$TAG ($(git rev-parse --short HEAD)) is not on main"; exit 1; }
 
       - name: Install Hugo Extended 0.158.0
@@ -55,6 +61,10 @@ jobs:
       - name: Build site
         run: |
           hugo --source website --minify --panicOnWarning
+          if [[ -n $(find website/public -type l -print -quit) ]]; then
+            echo "::error::Refusing to deploy a site containing symbolic links"
+            exit 1
+          fi
           printf '%s %s\n' "$TAG" "$(git rev-parse HEAD)" > website/public/version.txt
 
       - name: Upload to production
@@ -71,20 +81,21 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           # The server's key only runs rrsync inside the jruot.com web root.
           # /duck is uploaded separately and is protected from --delete.
-          rsync --recursive --links --times --perms --chmod=D755,F644 \
+          rsync --recursive --checksum --perms --chmod=D755,F644 \
             --delete-delay --delay-updates --exclude=/duck/ --itemize-changes \
             -e "ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20" \
             website/public/ "site-deploy@$DEPLOY_HOST:./"
 
       - name: Verify live version
         run: |
+          expected="$TAG $(git rev-parse HEAD)"
           # Query string bypasses the Cloudflare cache.
           for attempt in 1 2 3 4 5; do
-            live=$(curl --fail --silent --show-error "https://jruot.com/version.txt?run=$GITHUB_RUN_ID-$attempt" | cut -d' ' -f1) || true
-            [[ $live == "$TAG" ]] && { echo "jruot.com serves $TAG"; exit 0; }
+            live=$(curl --fail --silent --show-error "https://jruot.com/version.txt?run=$GITHUB_RUN_ID-$attempt") || live=""
+            [[ $live == "$expected" ]] && { echo "jruot.com serves $expected"; exit 0; }
             sleep 5
           done
-          echo "::error::jruot.com serves '${live:-nothing}', expected $TAG"
+          echo "::error::Could not verify $expected on jruot.com"
           exit 1
 
       - name: Remove deploy key
