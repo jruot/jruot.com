@@ -1,0 +1,92 @@
+name: Deploy
+
+# Publishing a GitHub release tagged vX.Y.Z from main deploys it to
+# https://jruot.com. Run manually with a tag to redeploy or roll back.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to deploy (vX.Y.Z)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    environment:
+      name: production
+      url: https://jruot.com/
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Validate tag
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$TAG' is not vX.Y.Z"; exit 1; }
+
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Require the release commit to be on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main ||
+            { echo "::error::$TAG ($(git rev-parse --short HEAD)) is not on main"; exit 1; }
+
+      - name: Install Hugo Extended 0.158.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/gohugoio/hugo/releases/download/v0.158.0/hugo_extended_0.158.0_linux-amd64.tar.gz -o hugo.tar.gz
+          echo 'c2a724ac3c8e949fca56dd438b868b2128837754420c20a6e7ae345616c4e625  hugo.tar.gz' | sha256sum --check
+          tar -xzf hugo.tar.gz hugo
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Build site
+        run: |
+          hugo --source website --minify --panicOnWarning
+          printf '%s %s\n' "$TAG" "$(git rev-parse HEAD)" > website/public/version.txt
+
+      - name: Upload to production
+        env:
+          SSH_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+        run: |
+          [[ -n $SSH_KEY && -n $KNOWN_HOSTS && -n $DEPLOY_HOST ]] ||
+            { echo "::error::Set SITE_DEPLOY_KEY, DEPLOY_KNOWN_HOSTS and DEPLOY_HOST in the production environment"; exit 1; }
+          install -d -m 700 ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The server's key only runs rrsync inside the jruot.com web root.
+          # /duck is uploaded separately and is protected from --delete.
+          rsync --recursive --links --times --perms --chmod=D755,F644 \
+            --delete-delay --delay-updates --exclude=/duck/ --itemize-changes \
+            -e "ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20" \
+            website/public/ "site-deploy@$DEPLOY_HOST:./"
+
+      - name: Verify live version
+        run: |
+          # Query string bypasses the Cloudflare cache.
+          for attempt in 1 2 3 4 5; do
+            live=$(curl --fail --silent --show-error "https://jruot.com/version.txt?run=$GITHUB_RUN_ID-$attempt" | cut -d' ' -f1) || true
+            [[ $live == "$TAG" ]] && { echo "jruot.com serves $TAG"; exit 0; }
+            sleep 5
+          done
+          echo "::error::jruot.com serves '${live:-nothing}', expected $TAG"
+          exit 1
+
+      - name: Remove deploy key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
