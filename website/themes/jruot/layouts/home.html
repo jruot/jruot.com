@@ -27,21 +27,6 @@
     </div>
   </section>
 
-  {{- with .Params.work }}
-    <section class="home-section" aria-labelledby="work-title">
-      <h2 id="work-title">How I work</h2>
-      <div class="work-grid">
-        {{- range . }}
-          <div>
-            <p class="eyebrow">{{ .area }}</p>
-            <h3>{{ .title }}</h3>
-            <p>{{ .description }}</p>
-          </div>
-        {{- end }}
-      </div>
-    </section>
-  {{- end }}
-
   <section class="home-section" id="writing" aria-labelledby="writing-title">
     <h2 id="writing-title">Latest writing</h2>
     {{- $posts := where site.RegularPages "Section" "blog" }}
@@ -62,35 +47,32 @@
     {{- end }}
   </section>
 
-  <section class="home-section profile-grid expertise" id="expertise" aria-labelledby="expertise-title">
+  <section class="home-section expertise" id="expertise" aria-labelledby="expertise-title">
+    <h2 id="expertise-title">Expertise</h2>
     <div>
-      <h2 id="expertise-title">Expertise</h2>
       <p>{{ .Params.experience }}</p>
+      <dl>
+        {{- range .Params.skills }}
+          <div>
+            <dt>{{ .area }}</dt>
+            <dd>{{ .details }}</dd>
+          </div>
+        {{- end }}
+      </dl>
     </div>
-    <dl>
-      {{- range .Params.skills }}
-        <div>
-          <dt>{{ .area }}</dt>
-          <dd>{{ .details }}</dd>
-        </div>
-      {{- end }}
-    </dl>
   </section>
 
-  {{- with .Params.education }}
-    <section class="home-section profile-grid education" aria-labelledby="education-title">
-      <h2 id="education-title">Education</h2>
-      <ul>
+  {{- with .Params.credentials }}
+    <section class="home-section credentials" aria-labelledby="credentials-title">
+      <h2 id="credentials-title">Credentials</h2>
+      <dl>
         {{- range . }}
-          <li>
-            <span class="eyebrow">{{ .years }}</span>
-            <h3>{{ .degree }}</h3>
-            <p class="university">{{ .university }}</p>
-            <p>{{ .programme }}</p>
-            {{- with .thesis }}<p class="thesis">{{ . }}</p>{{ end }}
-          </li>
+          <div>
+            <dt>{{ .label }}</dt>
+            <dd>{{ .title }}</dd>
+          </div>
         {{- end }}
-      </ul>
+      </dl>
     </section>
   {{- end }}
 {{ end }}
