@@ -32,7 +32,7 @@
       <input type="text" name="company" tabindex="-1" autocomplete="off">
     </label>
     {{- with $contact.turnstileSiteKey }}
-      <div class="contact-verification" data-sitekey="{{ . }}" data-action="contact" data-size="compact"
+      <div class="contact-verification" data-sitekey="{{ . }}" data-action="contact"
            data-script="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></div>
       <div class="verification-error" hidden>
         <p role="alert">Verification is unavailable. Check your connection or allow Cloudflare Turnstile, then retry. Your message is still here.</p>

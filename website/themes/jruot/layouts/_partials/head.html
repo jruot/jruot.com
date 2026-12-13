@@ -88,9 +88,9 @@
   {{- end }}
 {{- end }}
 
+<link rel="icon" href="/icons/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="/icons/favicon-96x96.png" sizes="96x96">
-<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
-<link rel="shortcut icon" href="/icons/favicon.ico">
+<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/icons/site.webmanifest">
 
@@ -129,7 +129,7 @@
     "jobTitle" site.Params.jobTitle
     "description" site.Params.description
     "sameAs" (slice site.Params.social.github site.Params.social.linkedin)
-    "knowsAbout" (slice "Full-stack development" "DevOps" "Kubernetes" "Terraform" "Cloud infrastructure" "AI" "LLM")
+    "knowsAbout" (slice "Applied AI" "AI agents" "Workflow automation" "Software engineering" "DevOps" "Kubernetes" "Cloud infrastructure")
   }}
 <script type="application/ld+json">{{ $jsonLd | jsonify | safeJS }}</script>
 {{- end }}

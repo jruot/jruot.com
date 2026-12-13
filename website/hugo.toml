@@ -7,9 +7,9 @@ disableKinds = ['taxonomy', 'term', 'RSS']
 buildFuture = true
 
 [params]
-  description = 'Joonas Ruotsalainen - A full-stack developer and DevOps engineer'
+  description = 'Joonas Ruotsalainen, senior software engineer specializing in applied AI and DevOps. I build AI agents, automate releases, and run Kubernetes in production.'
   author = 'Joonas Ruotsalainen'
-  jobTitle = 'Full-stack developer & DevOps engineer'
+  jobTitle = 'Senior Software Engineer · Applied AI & DevOps'
   profileImage = '/profile.png'
   profileImageWebp = '/profile.webp'
   ogImageAlt = 'Portrait of Joonas Ruotsalainen'

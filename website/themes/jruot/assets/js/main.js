@@ -16,7 +16,7 @@ function initContactForm() {
 	const verificationError = contactForm.querySelector('.verification-error');
 	const widget = contactForm.querySelector('.contact-verification');
 	if (widget) {
-		initVerification(widget, verificationError);
+		initVerification(widget, verificationError, statusElement);
 	}
 
 	contactForm.addEventListener('submit', async (event) => {
@@ -45,7 +45,7 @@ function initContactForm() {
 			if (verificationError && !verificationError.hidden) {
 				verificationError.querySelector('button').focus();
 			} else {
-				setStatus('error', 'Please complete the verification challenge before sending.');
+				setStatus('verifying', 'Verification is still in progress. Complete any prompt, then try sending again.');
 			}
 			return;
 		}
@@ -104,14 +104,22 @@ function initContactForm() {
 	}
 }
 
-function initVerification(widget, errorPanel) {
+function initVerification(widget, errorPanel, status) {
 	let widgetId;
 	let script;
 	const retry = errorPanel.querySelector('button');
 	retry.addEventListener('click', load);
 	load();
 
+	function clearVerificationStatus() {
+		if (status?.dataset.state === 'verifying') {
+			status.textContent = '';
+			delete status.dataset.state;
+		}
+	}
+
 	function showError() {
+		clearVerificationStatus();
 		errorPanel.hidden = false;
 		return true;
 	}
@@ -125,11 +133,15 @@ function initVerification(widget, errorPanel) {
 			widgetId = window.turnstile.render(widget, {
 				sitekey: widget.dataset.sitekey,
 				action: widget.dataset.action,
-				size: widget.dataset.size,
+				appearance: 'interaction-only',
+				size: widget.clientWidth < 300 ? 'compact' : 'flexible',
 				theme: 'dark',
 				retry: 'never',
 				'error-callback': showError,
-				callback: () => { errorPanel.hidden = true; },
+				callback: () => {
+					errorPanel.hidden = true;
+					clearVerificationStatus();
+				},
 			});
 		} catch {
 			showError();
