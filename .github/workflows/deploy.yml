@@ -1,14 +1,18 @@
 name: Deploy
 
-# Publishing a GitHub release tagged vX.Y.Z from main deploys it to
-# https://jruot.com. Run manually with a tag to redeploy or roll back.
+# Publishing a GitHub release tagged vX.Y.Z from main builds the site and
+# attaches it to the release as site.tar.gz. The server checks the latest
+# release every 30 minutes and deploys it (prod-server: roles/site_deploy);
+# `sudo systemctl start site-pull@jruot.com` there deploys it right away.
+# Roll back by marking an older release latest: gh release edit vX.Y.Z --latest
+# Run manually with a tag to (re)build and attach its site.tar.gz.
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to deploy (vX.Y.Z)
+        description: Release tag to build site.tar.gz for (vX.Y.Z)
         required: true
 
 permissions:
@@ -20,6 +24,9 @@ concurrency:
 
 jobs:
   deploy:
+    # Uploads the release asset; nothing here can reach the server.
+    permissions:
+      contents: write
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'release' && !github.event.release.prerelease)
@@ -67,37 +74,19 @@ jobs:
           fi
           printf '%s %s\n' "$TAG" "$(git rev-parse HEAD)" > website/public/version.txt
 
-      - name: Upload to production
+      - name: Package site
+        run: |
+          tar --create --gzip --file "$RUNNER_TEMP/site.tar.gz" \
+            --sort=name --owner=0 --group=0 --numeric-owner \
+            -C website/public .
+          sha256sum "$RUNNER_TEMP/site.tar.gz"
+
+      - name: Attach site to the release
         env:
-          SSH_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
-          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
-          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          [[ -n $SSH_KEY && -n $KNOWN_HOSTS && -n $DEPLOY_HOST ]] ||
-            { echo "::error::Set SITE_DEPLOY_KEY, DEPLOY_KNOWN_HOSTS and DEPLOY_HOST in the production environment"; exit 1; }
-          install -d -m 700 ~/.ssh
-          install -m 600 /dev/null ~/.ssh/deploy_key
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          # The server's key only runs rrsync inside the jruot.com web root.
-          # /duck is uploaded separately and is protected from --delete.
-          rsync --recursive --checksum --perms --chmod=D755,F644 \
-            --delete-delay --delay-updates --exclude=/duck/ --itemize-changes \
-            -e "ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20" \
-            website/public/ "site-deploy@$DEPLOY_HOST:./"
-
-      - name: Verify live version
-        run: |
-          expected="$TAG $(git rev-parse HEAD)"
-          # Query string bypasses the Cloudflare cache.
-          for attempt in 1 2 3 4 5; do
-            live=$(curl --fail --silent --show-error "https://jruot.com/version.txt?run=$GITHUB_RUN_ID-$attempt") || live=""
-            [[ $live == "$expected" ]] && { echo "jruot.com serves $expected"; exit 0; }
-            sleep 5
-          done
-          echo "::error::Could not verify $expected on jruot.com"
-          exit 1
-
-      - name: Remove deploy key
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
+          gh release upload "$TAG" "$RUNNER_TEMP/site.tar.gz" --clobber --repo "$GITHUB_REPOSITORY"
+          {
+            echo "Attached site.tar.gz to $TAG. The server deploys the latest release within 30 minutes;"
+            echo "check https://jruot.com/version.txt for \`$TAG $(git rev-parse HEAD)\`."
+          } >> "$GITHUB_STEP_SUMMARY"
